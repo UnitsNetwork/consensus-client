@@ -8,9 +8,8 @@ on:
        description: 'Docker tag'
        required: true
      base-image:
-       description: 'Base image'
-       required: true
-       default: 'ghcr.io/wavesplatform/waves:snapshot'
+       description: 'Base image override (defaults to docker/Dockerfile)'
+       required: false
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository }}

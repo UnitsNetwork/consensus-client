@@ -67,7 +67,7 @@ lazy val `consensus-client` = project
   .enablePlugins(UniversalDeployPlugin, GitVersioning, VersionObject)
   .settings(
     git.useGitDescribe       := true,
-    git.baseVersion          := "1.4.4",
+    git.baseVersion          := "1.4.5",
     git.uncommittedSignifier := Some("DIRTY"),
     name                     := "consensus-client",
     maintainer               := "Units Network Team",
@@ -83,7 +83,7 @@ lazy val `consensus-client` = project
       "org.jetbrains.kotlin"      % "kotlin-stdlib"       % "2.1.21",
       "org.jetbrains.kotlin"      % "kotlin-stdlib-jdk7"  % "1.8.21",
       "org.jetbrains.kotlin"      % "kotlin-stdlib-jdk8"  % "1.8.21",
-      "org.bouncycastle"          % "bcprov-jdk18on"      % "1.87",
+      "org.bouncycastle"          % "bcprov-jdk18on"      % "1.85.2",
       "com.google.code.gson"      % "gson"                % "2.15.0",
       "org.slf4j"                 % "slf4j-api"           % "2.0.20",
       "org.msgpack"               % "msgpack-core"        % "0.9.12",
@@ -101,7 +101,7 @@ lazy val `consensus-client` = project
       nettyModule("resolver-dns")
     ),
     libraryDependencies ++= {
-      val node        = "1.6.6"
+      val node        = "1.6.7"
       val sttpVersion = "3.11.0"
       Seq(
         "com.wavesplatform"              % "node-testkit"  % node % Test,
