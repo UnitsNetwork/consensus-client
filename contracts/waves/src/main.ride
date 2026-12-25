@@ -1331,6 +1331,7 @@ func reportEmptyEpoch(vrf: ByteVector) = {
     case u: Unit => unit
     case _ => throw("Current epoch is already reported to be empty")
   }
+  strict checkMiner = computedGenerator == "" && throw("No eligible miner for the current epoch")
 
   let newSkippedEpochCount = skippedEpochCount + 1
 

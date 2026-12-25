@@ -103,6 +103,24 @@ class EmptyEpochTestSuite extends BaseTestSuite {
     }
   }
 
+  "Empty epochs cannot be reported after the last miner is evicted" in {
+    withExtensionDomain(defaultSettings.copy(initialMiners = List(idleMiner))) { d =>
+      d.appendBlock(TxHelpers.dataEntry(d.chainContractAccount, IntegerDataEntry("maxSkippedEpochCount", 1)))
+      d.appendMicroBlock(d.ChainContract.reportEmptyEpoch(idleMiner.account))
+      d.accountsApi.data(d.chainContractAddress, "allMiners") shouldBe Some(StringDataEntry("allMiners", ""))
+
+      (1 to 2).foreach { _ =>
+        d.appendBlock()
+        val result = d.appendMicroBlockE(d.ChainContract.reportEmptyEpoch(idleMiner.account))
+        result should matchPattern {
+          case Left(err) if err.toString.contains("No eligible miner for the current epoch") =>
+        }
+        d.accountsApi.data(d.chainContractAddress, f"empty_${d.blockchain.height}%08d") shouldBe None
+      }
+      d.accountsApi.data(d.chainContractAddress, "miner__SkippedEpochCount") shouldBe None
+    }
+  }
+
   "Empty epoch can be reported only once" in {
     val settings = defaultSettings.copy(initialMiners = List(idleMiner, reporter1, reporter2))
     withExtensionDomain(settings) { d =>
