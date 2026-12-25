@@ -76,8 +76,7 @@ trait BaseBlockValidationSuite extends BaseDockerTestSuite {
     val feeRecipient = actingMinerRewardAddress
 
     val currentUnixTs   = System.currentTimeMillis() / 1000
-    val blockDelay      = 6
-    val nextBlockUnixTs = (elParentBlock.timestamp + blockDelay).max(currentUnixTs)
+    val nextBlockUnixTs = (elParentBlock.timestamp + elBlockDelayInSeconds).max(currentUnixTs)
 
     val currentEpochHeader = waves1.api.blockHeader(waves1.api.height()).value
     val hitSource          = ByteStr.decodeBase58(currentEpochHeader.VRF).get
@@ -103,31 +102,6 @@ trait BaseBlockValidationSuite extends BaseDockerTestSuite {
     )
 
     (payload, (simulatedBlock \ "hash").as[BlockHash], hitSource)
-  }
-
-  protected def deployContractsAndActivateTransferFeatures(): Unit = {
-    deploySolidityContracts()
-
-    step("Enable token transfers")
-    val activationEpoch = waves1.api.height() + 1
-    waves1.api.broadcastAndWait(
-      ChainContract.enableTokenTransfersWithWaves(
-        StandardBridgeAddress,
-        WWavesAddress,
-        activationEpoch = activationEpoch
-      )
-    )
-
-    step("Set strict C2E transfers feature activation epoch")
-    waves1.api.broadcastAndWait(
-      TxHelpers.dataEntry(
-        chainContractAccount,
-        IntegerDataEntry("strictC2ETransfersActivationEpoch", activationEpoch.toInt)
-      )
-    )
-
-    step("Wait for features activation")
-    waves1.api.waitForHeight(activationEpoch)
   }
 
   protected def transferNativeTokenToClSender(): Unit = {
@@ -212,8 +186,10 @@ trait BaseBlockValidationSuite extends BaseDockerTestSuite {
     log.debug(s"actingMiner: ${actingMiner.toAddress}")
     log.debug(s"additionalMiner1: ${additionalMiner1.toAddress}")
 
-    waves1.api.broadcastAndWait(ChainContract.join(additionalMiner1, additionalMiner1RewardAddress))
-    waves1.api.broadcastAndWait(ChainContract.join(actingMiner, actingMinerRewardAddress))
+    waves1.api.broadcastAllAndWait(
+      ChainContract.join(additionalMiner1, additionalMiner1RewardAddress),
+      ChainContract.join(actingMiner, actingMinerRewardAddress)
+    )
 
     step(s"setupMiner leave")
     eventually(interval(500 millis)) {

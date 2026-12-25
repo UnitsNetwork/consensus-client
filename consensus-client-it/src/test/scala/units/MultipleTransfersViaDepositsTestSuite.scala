@@ -1,8 +1,7 @@
 package units
 
 import com.wavesplatform.common.utils.EitherExt2.explicitGet
-import com.wavesplatform.state.IntegerDataEntry
-import com.wavesplatform.transaction.{Asset, TxHelpers}
+import com.wavesplatform.transaction.Asset
 import com.wavesplatform.transaction.smart.InvokeScriptTransaction
 import monix.execution.atomic.AtomicInt
 import org.web3j.protocol.core.DefaultBlockParameterName
@@ -179,28 +178,7 @@ class MultipleTransfersViaDepositsTestSuite extends BaseDockerTestSuite {
 
   override def beforeAll(): Unit = {
     super.beforeAll()
-    deploySolidityContracts()
-
-    step("Enable token transfers")
-    val activationEpoch = waves1.api.height() + 1
-    waves1.api.broadcastAndWait(
-      ChainContract.enableTokenTransfersWithWaves(
-        StandardBridgeAddress,
-        WWavesAddress,
-        activationEpoch = activationEpoch
-      )
-    )
-
-    step("Set strict C2E transfers feature activation epoch")
-    waves1.api.broadcastAndWait(
-      TxHelpers.dataEntry(
-        chainContractAccount,
-        IntegerDataEntry("strictC2ETransfersActivationEpoch", activationEpoch.toInt)
-      )
-    )
-
-    step("Wait for features activation")
-    waves1.api.waitForHeight(activationEpoch)
+    deployContractsAndActivateTransferFeatures()
 
     step("Register asset")
     waves1.api.broadcastAndWait(ChainContract.issueAndRegister(TErc20Address, TErc20Decimals, "TERC20", "Test ERC20 token", issueAssetDecimals))

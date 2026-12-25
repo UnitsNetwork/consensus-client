@@ -43,6 +43,7 @@ trait BaseDockerTestSuite
   BaseDockerTestSuite.init()
 
   override val currentHitSource: ByteStr = ByteStr.empty
+  protected val elBlockDelayInSeconds    = 2
   protected val rewardAmount: Gwei       = Gwei.ofRawGwei(2_000_000_000L)
 
   protected lazy val network = Networks.network
@@ -88,16 +89,13 @@ trait BaseDockerTestSuite
   }
 
   protected def setupChain(): Unit = {
-    step("Approve chain on registry")
-    waves1.api.broadcast(ChainRegistry.approve())
-
-    step("Set script")
-    waves1.api.broadcastAndWait(ChainContract.setScript())
+    step("Approve chain on registry and set chain contract script")
+    waves1.api.broadcastAllAndWait(ChainRegistry.approve(), ChainContract.setScript())
 
     step("Setup chain contract")
     val genesisBlock = ec1.engineApi.getBlockByNumber(BlockNumber.Number(0)).explicitGet().getOrElse(fail("No EL genesis block"))
     waves1.api.broadcastAndWait(
-      ChainContract.setup(genesisBlock, rewardAmount.amount.longValue(), None, 0, 2, invoker = chainContractAccount)
+      ChainContract.setup(genesisBlock, rewardAmount.amount.longValue(), None, 0, elBlockDelayInSeconds, invoker = chainContractAccount)
     )
     log.info(s"Native token id: ${chainContract.nativeTokenId}")
 
@@ -118,7 +116,33 @@ trait BaseDockerTestSuite
     ec1.web3j.ethGetCode(address.toString, DefaultBlockParameterName.LATEST).send().getCode shouldNot be("0x")
   }
 
+  protected def deployContractsAndActivateTransferFeatures(): Unit = {
+    deploySolidityContracts()
+
+    step("Enable token transfers and strict C2E transfers")
+    val activationEpoch = waves1.api.height() + 1
+    waves1.api.broadcastAllAndWait(
+      ChainContract.enableTokenTransfersWithWaves(StandardBridgeAddress, WWavesAddress, activationEpoch),
+      ChainContract.enableStrictTransfers(activationEpoch.toInt)
+    )
+
+    step("Wait for features activation")
+    waves1.api.waitForHeight(activationEpoch)
+  }
+
   protected def deploySolidityContracts(): Unit = {
+    // op-geth starts indexing transactions only after the first post-genesis block.
+    step("Wait for op-geth to finish transaction indexing")
+    eventually {
+      val height = ec1.web3j.ethBlockNumber().send()
+      height.hasError shouldBe false
+      height.getBlockNumber.signum() shouldBe 1
+
+      val syncing = ec1.web3j.ethSyncing().send()
+      syncing.hasError shouldBe false
+      syncing.isSyncing shouldBe false
+    }
+
     step("Deploy contracts on EL")
     val exitCode = BaseDockerTestSuite.withForgeLock {
       // Every suite deploys to a fresh chain, so a previous broadcast for this chain id is never worth resuming. Newer forge versions refuse to

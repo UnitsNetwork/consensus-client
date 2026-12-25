@@ -81,11 +81,19 @@ class NodeHttpApi(apiUri: Uri, backend: SttpBackend[Identity, ?], apiKeyValue: S
       txn: Transaction
   )(implicit loggingOptions: LoggingOptions = LoggingOptions(logResponseBody = false)): TransactionInfoResponse = {
     if (loggingOptions.logCall) log.debug(s"${loggingOptions.prefix} broadcastAndWait")
+    broadcastOrFail(txn)
+    waitForSucceeded(txn.id())
+  }
+
+  def broadcastAllAndWait(txns: Transaction*)(implicit loggingOptions: LoggingOptions = LoggingOptions(logResponseBody = false)): Unit = {
+    txns.foreach(txn => broadcastOrFail(txn))
+    txns.foreach(txn => waitForSucceeded(txn.id()))
+  }
+
+  private def broadcastOrFail(txn: Transaction)(implicit loggingOptions: LoggingOptions): Unit =
     broadcast(txn)(using loggingOptions.copy(logRequest = false)).left.foreach { e =>
       fail(s"Can't broadcast ${txn.id()}: code=${e.error}, message=${e.message}")
     }
-    waitForSucceeded(txn.id())
-  }
 
   def broadcast[T <: Transaction](txn: T)(implicit loggingOptions: LoggingOptions = LoggingOptions()): Either[ErrorResponse, T] = {
     if (loggingOptions.logCall) log.debug(s"${loggingOptions.prefix} broadcast($txn)")

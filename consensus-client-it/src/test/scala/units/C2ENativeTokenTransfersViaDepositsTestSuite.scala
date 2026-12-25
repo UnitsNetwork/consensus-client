@@ -1,6 +1,5 @@
 package units
 
-import com.wavesplatform.state.IntegerDataEntry
 import com.wavesplatform.transaction.TxHelpers
 import org.web3j.protocol.core.DefaultBlockParameterName
 import units.eth.EthAddress
@@ -41,28 +40,7 @@ class C2ENativeTokenTransfersViaDepositsTestSuite extends BaseDockerTestSuite {
   override def beforeAll(): Unit = {
 
     super.beforeAll()
-    deploySolidityContracts()
-
-    step("Enable token transfers")
-    val activationEpoch = waves1.api.height() + 1
-    waves1.api.broadcastAndWait(
-      ChainContract.enableTokenTransfersWithWaves(
-        StandardBridgeAddress,
-        WWavesAddress,
-        activationEpoch = activationEpoch
-      )
-    )
-
-    step("Set strict C2E transfers feature activation epoch")
-    waves1.api.broadcastAndWait(
-      TxHelpers.dataEntry(
-        chainContractAccount,
-        IntegerDataEntry("strictC2ETransfersActivationEpoch", activationEpoch.toInt)
-      )
-    )
-
-    step("Wait for features activation")
-    waves1.api.waitForHeight(activationEpoch)
+    deployContractsAndActivateTransferFeatures()
 
     step("Prepare: issue tokens on chain contract and transfer to a user")
     waves1.api.broadcastAndWait(
