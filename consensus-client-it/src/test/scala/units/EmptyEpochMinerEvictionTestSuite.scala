@@ -16,11 +16,8 @@ class EmptyEpochMinerEvictionTestSuite extends BaseDockerTestSuite {
   "Another miner starts mining in the same epoch, in which the previous miner has been evicted" in {
     // Set maxSkippedEpochCount (to speed up the test)
     val maxSkippedEpochCount = 2
-    waves1.api.broadcastAndWait(
-      TxHelpers.dataEntry(chainContractAccount, IntegerDataEntry("maxSkippedEpochCount", maxSkippedEpochCount))
-    )
-
-    waves1.api.broadcastAndWait(
+    waves1.api.broadcastAllAndWait(
+      TxHelpers.dataEntry(chainContractAccount, IntegerDataEntry("maxSkippedEpochCount", maxSkippedEpochCount)),
       ChainContract.join(
         minerAccount = idleMiner,
         elRewardAddress = idleMinerRewardAddress

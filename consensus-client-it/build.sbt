@@ -16,8 +16,15 @@ description := "Consensus client integration tests"
 
 libraryDependencies ++= Seq(
   "org.testcontainers" % "testcontainers" % "2.0.3",
-  "org.web3j"          % "core"           % "4.9.8"
+  ("org.web3j" % "core" % "6.2.0").exclude("software.amazon.awssdk" % "kms")
 ).map(_ % Test)
+
+// Web3j core uses OkHttp 5. Testcontainers brings in JetBrains annotations via duct-tape.
+dependencyOverrides ++= Seq(
+  "com.squareup.okhttp3" % "okhttp"              % "5.5.0",
+  "com.squareup.okhttp3" % "logging-interceptor" % "5.5.0",
+  "org.jetbrains"        % "annotations"         % "17.0.0"
+)
 
 Test / sourceGenerators += Def.task {
   val generateSourcesFromContracts = Seq("Bridge", "StandardBridge", "ERC20", "TERC20")

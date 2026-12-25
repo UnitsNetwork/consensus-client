@@ -27,9 +27,26 @@ inScope(Global)(
 )
 
 // Keep these in sync with the versions Waves Node pins in its project/Dependencies.scala
-def nettyModule(module: String): ModuleID = "io.netty" % s"netty-$module" % "4.2.20.Final"
+def nettyModule(module: String): ModuleID = "io.netty" % s"netty-$module" % "4.2.22.Final"
 
-def jacksonModule(group: String, module: String): ModuleID = s"com.fasterxml.jackson.$group" % s"jackson-$module" % "2.21.8"
+def jacksonModule(group: String, module: String): ModuleID = s"com.fasterxml.jackson.$group" % s"jackson-$module" % "2.23.1"
+
+// Both the extension and integration tests use the node's networking stack.
+dependencyOverrides ++= Seq(
+  "org.slf4j" % "slf4j-api" % "2.0.20",
+  nettyModule("buffer"),
+  nettyModule("codec-base"),
+  nettyModule("common"),
+  nettyModule("handler"),
+  nettyModule("resolver"),
+  nettyModule("transport"),
+  nettyModule("codec-http2"),
+  nettyModule("codec-http"),
+  nettyModule("handler-proxy"),
+  nettyModule("codec-socks"),
+  nettyModule("transport-native-unix-common"),
+  nettyModule("resolver-dns")
+)
 
 def makeJarName(
     org: String,
@@ -67,7 +84,7 @@ lazy val `consensus-client` = project
   .enablePlugins(UniversalDeployPlugin, GitVersioning, VersionObject)
   .settings(
     git.useGitDescribe       := true,
-    git.baseVersion          := "1.4.5",
+    git.baseVersion          := "1.5.0",
     git.uncommittedSignifier := Some("DIRTY"),
     name                     := "consensus-client",
     maintainer               := "Units Network Team",
@@ -80,41 +97,29 @@ lazy val `consensus-client` = project
       "com.squareup.okio"         % "okio-jvm"            % "3.18.2",
       "org.apache.httpcomponents" % "httpclient"          % "4.5.14",
       "org.reactivestreams"       % "reactive-streams"    % "1.0.4",
-      "org.jetbrains.kotlin"      % "kotlin-stdlib"       % "2.1.21",
+      "org.jetbrains.kotlin"      % "kotlin-stdlib"       % "2.3.0",
       "org.jetbrains.kotlin"      % "kotlin-stdlib-jdk7"  % "1.8.21",
       "org.jetbrains.kotlin"      % "kotlin-stdlib-jdk8"  % "1.8.21",
-      "org.bouncycastle"          % "bcprov-jdk18on"      % "1.85.2",
+      "org.bouncycastle"          % "bcprov-jdk18on"      % "1.87",
       "com.google.code.gson"      % "gson"                % "2.15.0",
-      "org.slf4j"                 % "slf4j-api"           % "2.0.20",
       "org.msgpack"               % "msgpack-core"        % "0.9.12",
       jacksonModule("core", "core"),
       jacksonModule("core", "databind"),
       jacksonModule("datatype", "datatype-jdk8"),
       jacksonModule("datatype", "datatype-jsr310"),
-      "tools.jackson.core" % "jackson-core"     % "3.3.0",
-      "tools.jackson.core" % "jackson-databind" % "3.3.0",
-      nettyModule("codec-http2"),
-      nettyModule("codec-http"),
-      nettyModule("handler-proxy"),
-      nettyModule("codec-socks"),
-      nettyModule("transport-native-unix-common"),
-      nettyModule("resolver-dns")
+      "tools.jackson.core" % "jackson-core"     % "3.3.1",
+      "tools.jackson.core" % "jackson-databind" % "3.3.1"
     ),
     libraryDependencies ++= {
-      val node        = "1.6.7"
-      val sttpVersion = "3.11.0"
+      val node        = "1.7.1-SNAPSHOT" // Node 1.7.0 was published to Sonatype as 1.7.1-SNAPSHOT.
+      val sttpVersion = "3.11.1"
       Seq(
         "com.wavesplatform"              % "node-testkit"  % node % Test,
+        // Node provides the Web3j ABI, RLP and utility modules used by the extension.
         "com.wavesplatform"              % "node"          % node % Provided,
         "com.softwaremill.sttp.client3" %% "core"          % sttpVersion,
         "com.softwaremill.sttp.client3" %% "play-json"     % sttpVersion,
-        "com.github.jwt-scala"          %% "jwt-play-json" % "11.0.4",
-        ("org.web3j"                     % "core"          % "4.13.0").excludeAll(
-          ExclusionRule("org.slf4j", "slf4j-api"),
-          ExclusionRule("org.bouncycastle", "bcprov-jdk15on"),
-          ExclusionRule("software.amazon.awssdk", "kms"),
-          ExclusionRule("com.github.jnr", "jnr-unixsocket")
-        )
+        "com.github.jwt-scala"          %% "jwt-play-json" % "11.0.4"
       )
     },
     Compile / packageDoc / publishArtifact := false,

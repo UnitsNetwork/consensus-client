@@ -10,3 +10,4 @@ docker/logs
 docker/.env
 local-network/.env
 *.log
+cc.diff
