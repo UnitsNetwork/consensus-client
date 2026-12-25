@@ -1,7 +1,7 @@
 package units
 
 import com.wavesplatform.account.KeyPair
-import com.wavesplatform.database.{RDB, loadActiveLeases}
+import com.wavesplatform.database.loadActiveLeases
 import com.wavesplatform.db.WithDomain
 import com.wavesplatform.db.WithState.AddrWithBalance
 import com.wavesplatform.events.BlockchainUpdateTriggers
@@ -84,7 +84,7 @@ trait BaseTestSuite
 
       try {
         d = new ExtensionDomain(
-          new RDB(rdb.db, rdb.txMetaHandle, rdb.txHandle, rdb.txSnapshotHandle, rdb.apiHandle, Seq.empty),
+          rdb,
           bcu,
           blockchain,
           settings.wavesSettings,
